@@ -47,9 +47,28 @@ public final class KillTracker {
         else h.tick = now;
     }
 
+    private static net.minecraft.client.gui.screens.Screen reopen;
+    private static long playAt, reopenAt;
+
+    /** Closes the panel, plays the selected effect, then brings the panel back a moment later. */
+    public static void previewAndReopen(Minecraft mc, net.minecraft.client.gui.screens.Screen panel) {
+        if (mc.level == null || mc.player == null) { preview(mc); return; }
+        reopen = panel;
+        playAt = now + 6;
+        reopenAt = now + 70;
+        mc.setScreen(null);
+    }
+
     public static void tick(Minecraft mc) {
         now++;
         KillEffects.tick(mc);
+        if (reopen != null) {
+            if (mc.level == null || mc.screen != null) reopen = null; // something else took over, so don't pop the panel up
+            else {
+                if (playAt > 0 && now >= playAt) { playAt = 0; preview(mc); }
+                if (now >= reopenAt) { var s = reopen; reopen = null; mc.setScreen(s); }
+            }
+        }
         if (mc.level == null) {
             HITS.clear();
             lastLevel = null;
