@@ -216,8 +216,8 @@ public class KillScreen extends Screen {
         zones = new ArrayList<>();
         tip = null;
 
-        pw = Math.min(430, this.width - 16);
-        ph = Math.min(276, this.height - 16);
+        pw = Math.min(580, this.width - 16);
+        ph = Math.min(380, this.height - 16);
         px = (this.width - pw) / 2;
         py = (this.height - ph) / 2;
         cx = px + 52;
@@ -313,7 +313,8 @@ public class KillScreen extends Screen {
     private void drawBottom(GuiGraphics g) {
         int y = py + ph - 30;
         boolean hv = zone(cx, y, 130, 22, () -> {
-            KillTracker.preview(Minecraft.getInstance());
+            // closes the panel so you can see the effect, then it reopens by itself
+            KillTracker.previewAndReopen(Minecraft.getInstance(), this);
             status = "Played " + KillEffects.def(Config.effect).name();
         });
         float hh = ease("prevhov", hv ? 1 : 0, 16);
@@ -334,11 +335,16 @@ public class KillScreen extends Screen {
     }
 
     // ---------------- tabs ----------------
-    private static final int EFF_COLS = 5, EFF_VIS_ROWS = 2;
+    private static final int EFF_COLS = 5, EFF_CARD_H = 62, EFF_GAP = 6;
+
+    /** How many rows of effect cards fit above the info box (2 to 4). */
+    private int effVis() {
+        return Math.max(2, Math.min(4, (bottom - top - 76) / (EFF_CARD_H + EFF_GAP)));
+    }
 
     private int effRowMax() {
         int rows = (KillEffects.DEFS.length + EFF_COLS - 1) / EFF_COLS;
-        return Math.max(0, rows - EFF_VIS_ROWS);
+        return Math.max(0, rows - effVis());
     }
 
     private void drawEffects(GuiGraphics g) {
@@ -346,7 +352,7 @@ public class KillScreen extends Screen {
         int cwid = (cw - 6 - (cols - 1) * gap) / cols;
         int chh = 62;
         effRow = Math.max(0, Math.min(effRowMax(), effRow));
-        int first = effRow * cols, last = Math.min(KillEffects.DEFS.length, first + EFF_VIS_ROWS * cols);
+        int first = effRow * cols, last = Math.min(KillEffects.DEFS.length, first + effVis() * cols);
         for (int i = first; i < last; i++) {
             final int idx = i;
             KillEffects.Def d = KillEffects.DEFS[i];
@@ -376,15 +382,15 @@ public class KillScreen extends Screen {
         // scrollbar for the effects grid
         int maxRow = effRowMax();
         if (maxRow > 0) {
-            int trackH = 2 * chh + gap;
-            int barH = Math.max(14, trackH * EFF_VIS_ROWS / (maxRow + EFF_VIS_ROWS));
+            int trackH = effVis() * (chh + gap) - gap;
+            int barH = Math.max(14, trackH * effVis() / (maxRow + effVis()));
             int by = top + Math.round((trackH - barH) * (effRow / (float) maxRow));
             g.fill(cx + cw - 3, top, cx + cw - 1, top + trackH, alpha(cLine, 0.6f));
             g.fill(cx + cw - 3, by, cx + cw - 1, by + barH, cAccent);
         }
 
         // selected effect info
-        int iy = top + 2 * chh + gap + 8;
+        int iy = top + effVis() * (chh + gap) + 2;
         int ih = bottom - iy;
         KillEffects.Def d = KillEffects.def(Config.effect);
         round(g, cx, iy, cw, ih, cLine);
@@ -509,7 +515,7 @@ public class KillScreen extends Screen {
         }
     }
 
-    private static final int TH_H = 36, TH_GAP = 6, TH_COLS = 4;
+    private static final int TH_H = 40, TH_GAP = 6, TH_COLS = 4;
 
     private int thW() { return (cw - 6 - TH_GAP * (TH_COLS - 1)) / TH_COLS; }
 
