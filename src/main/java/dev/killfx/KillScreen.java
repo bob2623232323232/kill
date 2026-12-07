@@ -335,22 +335,32 @@ public class KillScreen extends Screen {
     }
 
     // ---------------- tabs ----------------
-    private static final int EFF_COLS = 5, EFF_CARD_H = 62, EFF_GAP = 6;
+    private static final int EFF_COLS = 5, EFF_GAP = 6, INFO_H = 72;
 
-    /** How many rows of effect cards fit above the info box (2 to 4). */
+    private int effRows() { return (KillEffects.DEFS.length + EFF_COLS - 1) / EFF_COLS; }
+
+    /** Card height: as tall as fits while still showing every row at once (34 to 62). */
+    private int effCardH() {
+        int rows = effRows();
+        int h = (bottom - top - INFO_H - 4 - (rows - 1) * EFF_GAP) / rows;
+        return Math.max(34, Math.min(62, h));
+    }
+
+    /** Rows shown at once. All of them when they fit; otherwise the grid scrolls. */
     private int effVis() {
-        return Math.max(2, Math.min(4, (bottom - top - 76) / (EFF_CARD_H + EFF_GAP)));
+        int fit = (bottom - top - INFO_H - 4 + EFF_GAP) / (effCardH() + EFF_GAP);
+        return Math.max(2, Math.min(effRows(), fit));
     }
 
     private int effRowMax() {
-        int rows = (KillEffects.DEFS.length + EFF_COLS - 1) / EFF_COLS;
-        return Math.max(0, rows - effVis());
+        return Math.max(0, effRows() - effVis());
     }
 
     private void drawEffects(GuiGraphics g) {
         int cols = EFF_COLS, gap = 6;
         int cwid = (cw - 6 - (cols - 1) * gap) / cols;
-        int chh = 62;
+        int chh = effCardH();
+        boolean small = chh < 52;
         effRow = Math.max(0, Math.min(effRowMax(), effRow));
         int first = effRow * cols, last = Math.min(KillEffects.DEFS.length, first + effVis() * cols);
         for (int i = first; i < last; i++) {
@@ -366,17 +376,17 @@ public class KillScreen extends Screen {
             round(g, x + 1, y + 1, cwid - 2, chh - 2, mix(mix(cCard, cBg, 0.15f), cAccent, 0.12f * hs));
 
             // little animated preview
-            int mxc = x + cwid / 2, myc = y + 25;
-            disc(g, mxc, myc, 6, alpha(d.c1(), 0.28f));
-            disc(g, mxc, myc, 4, alpha(d.c1(), 0.9f));
-            disc(g, mxc, myc, 2, d.c2());
+            int mxc = x + cwid / 2, myc = y + (small ? 13 : 25);
+            disc(g, mxc, myc, small ? 4 : 6, alpha(d.c1(), 0.28f));
+            disc(g, mxc, myc, small ? 3 : 4, alpha(d.c1(), 0.9f));
+            disc(g, mxc, myc, small ? 1 : 2, d.c2());
             for (int p = 0; p < 8; p++) {
                 double ang = time * 1.1 + p * Math.PI / 4;
-                double rad = 9 + 7 * (0.5 + 0.5 * Math.sin(time * 2.2 + p * 0.9));
+                double rad = (small ? 0.62 : 1.0) * (9 + 7 * (0.5 + 0.5 * Math.sin(time * 2.2 + p * 0.9)));
                 int dx = (int) Math.round(Math.cos(ang) * rad), dy = (int) Math.round(Math.sin(ang) * rad);
                 g.fill(mxc + dx, myc + dy, mxc + dx + 2, myc + dy + 2, p % 2 == 0 ? d.c1() : d.c2());
             }
-            center(g, fit(d.name(), cwid - 6), x, cwid, y + chh - 15, mix(TEXT, cAccent2, hs));
+            center(g, fit(d.name(), cwid - 6), x, cwid, y + chh - (small ? 12 : 15), mix(TEXT, cAccent2, hs));
         }
 
         // scrollbar for the effects grid
